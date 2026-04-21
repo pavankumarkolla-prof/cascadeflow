@@ -20,7 +20,7 @@ from cascadeflow.forecast import NodeForecaster
 from cascadeflow.predict import predict_cascade, CascadePrediction
 
 __version__ = "0.1.0"
-__author__ = "Pavan Kumar"
+__author__ = "Pavan Kumar Kolla"
 
 __all__ = [
     "InfrastructureGraph",

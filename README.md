@@ -19,7 +19,7 @@ This repository is the reference implementation accompanying the paper.
 ## Paper
 
 - **Title:** CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation
-- **Author:** Pavan Kumar
+- **Author:** Pavan Kumar Kolla
 - **PDF:** *(arXiv link to be added after submission)*
 
 ## What this implements
@@ -144,7 +144,7 @@ section). Bug reports and validation studies welcome.
 ```bibtex
 @article{kumar2026cascadeflow,
   title  = {CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation},
-  author = {Kumar, Pavan},
+  author = {Kolla, Pavan Kumar},
   year   = {2026},
   note   = {Preprint; arXiv link to be added}
 }

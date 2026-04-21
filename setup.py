@@ -4,7 +4,7 @@ setup(
     name="cascadeflow",
     version="0.1.0",
     description="Predictive framework for AI infrastructure constraint propagation.",
-    author="Pavan Kumar",
+    author="Pavan Kumar Kolla",
     url="https://github.com/pavankumarkolla-prof/cascadeflow",
     packages=find_packages(exclude=["tests", "examples"]),
     python_requires=">=3.9",
