@@ -1,148 +1,155 @@
-# CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation
+# CascadeFlow
 
-> Anticipatory detection and analysis of cascading bottleneck failures across compute, memory, networking, and storage layers in large-scale AI infrastructure deployments.
+> Reference implementation for *CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation.*
 
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Python Version](https://img.shields.io/badge/python-3.9%2B-blue.svg)
-![Status](https://img.shields.io/badge/status-research-lightgrey.svg)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Status: Research](https://img.shields.io/badge/status-research-lightgrey.svg)](#status)
 
----
+Large-scale AI training and inference clusters routinely collapse in ways that no
+single layer's dashboard anticipates: a congested interconnect quietly starves a
+GPU, power delivery hiccups follow, and throughput is gone before any
+utilization alarm fires. CascadeFlow is a predictive framework for *cross-layer*
+constraint propagation, aimed at giving operations teams a single leading
+indicator — the Cascade Risk Index — that fires before individual layers
+saturate.
+
+This repository is the reference implementation accompanying the paper.
 
 ## Paper
 
-[CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation](link-to-paper)
-*Published in [venue], [year]*
+- **Title:** CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation
+- **Author:** Pavan Kumar
+- **PDF:** *(arXiv link to be added after submission)*
 
-**Author:** Pavan Kumar
+## What this implements
 
-> **Abstract:** Large-scale AI infrastructure deployments are vulnerable to cascading bottleneck failures in which a resource constraint originating in one subsystem propagates sequentially across compute, memory, networking, and storage layers, producing system-wide throughput collapse before any individual-layer alarm fires. Existing cloud infrastructure management frameworks treat bottlenecks as isolated, layer-local phenomena, providing no formal mechanism for cross-layer constraint propagation analysis. This paper introduces CascadeFlow, a predictive framework for AI infrastructure constraint propagation that addresses this gap. CascadeFlow is validated through structured scenario analysis across representative AI workload classes and comparative assessment against prior cloud infrastructure management approaches.
-
----
-
-## Key Contributions
-
-This repository provides the reference implementation and evaluation artifacts for the three core components introduced in the paper:
-
-### 1. Bottleneck Cascade Propagation Model (BCPM)
-An analytical model characterizing how a resource constraint originating at one infrastructure layer generates quantifiable second-order degradation across downstream subsystems. BCPM formalizes the propagation path, delay characteristics, and magnitude of cross-layer throughput impact before system-wide collapse occurs.
-
-### 2. AI Infrastructure Constraint Taxonomy (AICT)
-A structured classification system for infrastructure bottlenecks along four dimensions:
-
-| Dimension | Description |
+| Concept (paper) | Module |
 |---|---|
-| **Origin Layer** | The subsystem where the constraint originates (compute, memory, network, storage) |
-| **Propagation Velocity** | The rate at which the constraint spreads to downstream layers |
-| **Blast Radius** | The scope of subsystems affected by the propagating constraint |
-| **Recoverability** | The ease and speed with which the system can return to baseline after intervention |
+| Infrastructure dependency graph $G=(V,E,w,\tau)$ | [`cascadeflow/graph.py`](cascadeflow/graph.py) |
+| Node state vector $\mathbf{s}_i(t)$ and constraint rule (Eq. 2) | [`cascadeflow/state.py`](cascadeflow/state.py) |
+| Constraint Propagation Pressure, CPP (Eq. 3) | [`cascadeflow/propagation.py`](cascadeflow/propagation.py) |
+| Cascade Risk Index, CRI (Eq. 4) | [`cascadeflow/risk.py`](cascadeflow/risk.py) |
+| Node-level ARIMA forecasting (Phase 1 of Alg. 1) | [`cascadeflow/forecast.py`](cascadeflow/forecast.py) |
+| Three-phase prediction algorithm (Alg. 1) | [`cascadeflow/predict.py`](cascadeflow/predict.py) |
 
-AICT establishes a standardized vocabulary for cross-study comparison of AI infrastructure failure modes.
-
-### 3. Cascade Early-Warning Framework (CEWF)
-A specification of leading indicators, threshold conditions, and intervention decision trees that enable anticipatory identification of incipient cascades prior to throughput collapse. CEWF is designed to fire warnings before any individual-layer alarm would trigger under conventional monitoring.
-
----
-
-## Quick Start
-
-### Prerequisites
-
-- Python 3.9 or higher
-- `pip` or `conda` for package management
-- (Optional) A running Prometheus or compatible metrics endpoint for live infrastructure telemetry
-
-### Installation
-
-Clone the repository and install dependencies:
+## Install
 
 ```bash
-git clone https://github.com/pavanKumar/cascadeflow.git
+git clone https://github.com/pavankumarkolla-prof/cascadeflow.git
 cd cascadeflow
-pip install -r requirements.txt
-```
-
-For an editable development install:
-
-```bash
 pip install -e .
 ```
 
-### Running the BCPM Analytical Model
-
-Simulate constraint propagation from a compute-layer origin across downstream subsystems:
-
-```python
-from cascadeflow.bcpm import BottleneckCascadeModel
-from cascadeflow.aict import ConstraintEvent, OriginLayer
-
-# Define an origin constraint event
-event = ConstraintEvent(
-    origin_layer=OriginLayer.COMPUTE,
-    severity=0.85,           # 85% utilization saturation
-    timestamp=0.0
-)
-
-# Instantiate and run the propagation model
-model = BottleneckCascadeModel()
-propagation_trace = model.simulate(event, duration_seconds=300)
-
-# Inspect downstream degradation at each layer
-for step in propagation_trace:
-    print(f"t={step.time:.1f}s | Layer: {step.layer} | Throughput Degradation: {step.degradation:.2%}")
-```
-
-### Running the CEWF Early-Warning Monitor
-
-Attach the early-warning framework to a stream of infrastructure telemetry:
-
-```python
-from cascadeflow.cewf import CascadeEarlyWarningFramework
-
-cewf = CascadeEarlyWarningFramework(config="configs/default_thresholds.yaml")
-
-# Feed telemetry samples (dict of layer -> metric snapshots)
-with open("data/sample_telemetry.jsonl") as f:
-    for line in f:
-        alert = cewf.ingest(line)
-        if alert:
-            print(f"[WARNING] Incipient cascade detected: {alert}")
-```
-
-### Running Scenario Analysis
-
-Reproduce the structured scenario analysis from the paper:
+Optional ARIMA backend (falls back to EWMA if absent):
 
 ```bash
-python experiments/run_scenario_analysis.py --workload all --output results/
+pip install statsmodels
 ```
 
-Results will be written to `results/` as CSV files and summary plots.
+## Quick start
 
----
+```python
+from cascadeflow import InfrastructureGraph, NodeState, predict_cascade
 
-## Repository Structure
+g = InfrastructureGraph()
+g.add_edge("gpu_a", "net", w=900, tau=2)
+g.add_edge("gpu_b", "net", w=900, tau=2)
+g.add_edge("net",   "mem", w=400, tau=3)
+
+history = {
+    "gpu_a": [NodeState(u=0.50 + 0.01*i, q=0) for i in range(10)],
+    "gpu_b": [NodeState(u=0.50 + 0.01*i, q=0) for i in range(10)],
+    "net":   [NodeState(u=0.60 + 0.035*i, q=0) for i in range(10)],
+    "mem":   [NodeState(u=0.40, q=0) for _ in range(10)],
+}
+
+out = predict_cascade(g, history, k=5, theta_u=0.85, theta_cpp=0.35)
+print(f"Predicted constrained in 5 steps: {sorted(out.predicted_constrained)}")
+print(f"Forecast CRI: {out.cri_hat:.4f}")
+```
+
+## Reproducing the H100 case study
+
+The paper's Section IV-B case study is provided as a runnable example:
+
+```bash
+python examples/h100_case_study.py
+```
+
+It builds the 6-node H100 graph from the paper, replays a 10-step observed
+window culminating in interconnect saturation, and shows the intervention
+window CascadeFlow opens relative to reactive threshold monitoring.
+
+## CLI
+
+```bash
+python -m cascadeflow.cli \
+  --graph data/h100_graph.json \
+  --history data/h100_history.json \
+  --horizon 5 \
+  --theta-u 0.85 \
+  --theta-cpp 0.35
+```
+
+## Tests
+
+```bash
+pip install pytest
+pytest
+```
+
+Covers graph construction, constraint rules, CPP math (share + decay),
+CRI weighting, and end-to-end propagation convergence.
+
+## Repository layout
 
 ```
 cascadeflow/
-│
-├── cascadeflow/                   # Core library
-│   ├── __init__.py
-│   ├── bcpm.py                    # Bottleneck Cascade Propagation Model
-│   ├── aict.py                    # AI Infrastructure Constraint Taxonomy
-│   ├── cewf.py                    # Cascade Early-Warning Framework
-│   └── utils/
-│       ├── metrics.py             # Throughput and degradation metrics
-│       └── visualization.py       # Cascade trace plotting utilities
-│
-├── configs/
-│   ├── default_thresholds.yaml    # Default CEWF threshold configuration
-│   └── workload_profiles/         # Workload class configurations
-│       ├── llm_training.yaml
-│       ├── inference_serving.yaml
-│       └── distributed_dataloading.yaml
-│
-├── experiments/
-│   ├── run_scenario_analysis.py   # Paper scenario analysis entry point
-│   ├── run_comparative_eval.py    # Comparative assessment vs. prior frameworks
-│   └── notebooks/
-│       ├── bcpm_walkthrough.ip
+├── cascadeflow/
+│   ├── __init__.py       # Public API
+│   ├── graph.py          # G = (V, E, w, tau)
+│   ├── state.py          # NodeState + constraint rule (Eq. 2)
+│   ├── propagation.py    # CPP (Eq. 3)
+│   ├── risk.py           # CRI (Eq. 4)
+│   ├── forecast.py       # ARIMA / EWMA forecasting
+│   ├── predict.py        # Algorithm 1 (3-phase prediction)
+│   └── cli.py            # Command-line entry point
+├── examples/
+│   ├── basic_usage.py
+│   └── h100_case_study.py
+├── data/
+│   ├── h100_graph.json
+│   └── h100_history.json
+├── tests/
+│   ├── test_graph.py
+│   ├── test_state.py
+│   ├── test_propagation.py
+│   ├── test_risk.py
+│   └── test_predict.py
+├── setup.py
+├── requirements.txt
+└── README.md
+```
+
+## Status
+
+This is a research prototype. The core math matches the paper and tests pass
+on the reference graph, but the framework has not been validated against
+production traces — that is explicit future work (see paper's Limitations
+section). Bug reports and validation studies welcome.
+
+## Citation
+
+```bibtex
+@article{kumar2026cascadeflow,
+  title  = {CascadeFlow: A Predictive Framework for AI Infrastructure Constraint Propagation},
+  author = {Kumar, Pavan},
+  year   = {2026},
+  note   = {Preprint; arXiv link to be added}
+}
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

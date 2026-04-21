@@ -1,0 +1,17 @@
+{
+  "nodes": {
+    "gpu_a": 1.5,
+    "gpu_b": 1.5,
+    "net": 1.8,
+    "mem": 1.2,
+    "pwr": 0.9,
+    "storage": 0.8
+  },
+  "edges": [
+    {"from": "gpu_a", "to": "net", "w": 900.0, "tau": 2.0},
+    {"from": "gpu_b", "to": "net", "w": 900.0, "tau": 2.0},
+    {"from": "net", "to": "mem", "w": 400.0, "tau": 3.0},
+    {"from": "net", "to": "pwr", "w": 200.0, "tau": 1.0},
+    {"from": "mem", "to": "storage", "w": 150.0, "tau": 5.0}
+  ]
+}

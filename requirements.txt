@@ -1,2 +1,5 @@
-# Core dependencies
+# Core: the library itself has zero hard dependencies.
+# ARIMA forecasting is optional; install statsmodels to enable.
+statsmodels>=0.14
+# Dev / tests
 pytest>=7.0
